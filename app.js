@@ -135,6 +135,8 @@ function drawLists(){
 function opts(s,l){const v=s.value,full=[...l];if(v&&!full.includes(v)&&s.dataset.keep===v)full.push(v);const sig=full.join('|');if(s.dataset.sig===sig)return;s.dataset.sig=sig;s.replaceChildren(...full.map(x=>el('option',{value:x},x)));if(full.includes(v))s.value=v}
 function setSel(s,v,l){s.dataset.keep=v;if(v&&!l.includes(v)){s.dataset.sig='';s.replaceChildren(...[...l,v].map(x=>el('option',{value:x},x)))}s.value=v}
 const cats=()=>lists[type==='e'?'exp':'inc'];
+// Shortcuts above the form: name, category, and an amount only where it is always the same.
+const QUICK={e:[['Coffee','COFFEE'],['Snack','SNACK/BEVERAGE'],['Breakfast','FOOD'],['Lunch','FOOD'],['Dinner','FOOD'],['Protein','FOOD']],i:[['Salary','Salary',1000]]};
 let lastPre='';
 function drawForm(){
   opts($('cat'),cats());opts($('bank'),lists.bank);
@@ -145,19 +147,18 @@ function drawForm(){
   $('ftitle').textContent=edit?'Edit entry':'Add entry';
   $('save').disabled=!col;$('save').textContent=!col?'Connecting':edit?'Save changes':'Save';
   if(!dateSet&&!edit&&$('date').value!==today())$('date').value=today();
-  drawTop();hint();
-  const from=iso(new Date(Date.now()-120*864e5)),now=today(),g=new Map();
-  for(const x of all)if(x.t===type&&x.d>=from&&x.d<=now&&x.n){const k=x.n.toLowerCase()+'|'+x.c;const o=g.get(k)||{...x,z:0};o.z++;g.set(k,o)}
-  const top=[...g.values()].filter(o=>o.z>1).sort((a,b)=>b.z-a.z).slice(0,8),sig=type+top.map(o=>o.id+o.a+o.n).join();
-  $('pre').hidden=!!edit||!top.length;
+  hint();
+  $('pre').hidden=!!edit;
+  const sig=type+all.length+(all[0]?.id||'');
   if(sig!==lastPre){lastPre=sig;
-    $('pre').replaceChildren(...top.map(o=>el('button',{type:'button',on:()=>{$('name').value=o.n;$('amt').value=o.a;setSel($('cat'),o.c,cats());setSel($('bank'),o.b,lists.bank);catSet=bankSet=true;topSet=false;drawTop();$('amt').focus();$('amt').select();}},el('b',{},o.n),el('span',{},nf.format(o.a)))));
+    $('pre').replaceChildren(...QUICK[type].map(([n,c,v])=>el('button',{type:'button',on:()=>{$('name').value=n;if(v)$('amt').value=v;setSel($('cat'),c,cats());catSet=true;topSet=false;drawTop();$('amt').focus();}},el('b',{},n),v?el('span',{},nf.format(v)):'')));
     const seen=new Set();for(const x of all){if(x.t===type&&x.n)seen.add(x.n);if(seen.size>=150)break}
     $('names').replaceChildren(...[...seen].map(v=>el('option',{value:v})));
   }
+  drawTop();
 }
 let topSet=false;
-function drawTop(){const on=type==='e'&&!edit&&$('cat').value==='INVEST'&&(+$('times').value||1)===1;$('toplw').hidden=!on;if(on&&!topSet){const v=$('name').value;$('topl').value=/dime/i.test(v)?'dime':/btc|bitcoin/i.test(v)?'btc':/bond/i.test(v)?'bond':''}}
+function drawTop(){QUICK[type].forEach(([n,c],i)=>$('pre').children[i]?.setAttribute('aria-pressed',$('name').value.trim()===n&&$('cat').value===c));const on=type==='e'&&!edit&&$('cat').value==='INVEST'&&(+$('times').value||1)===1;$('toplw').hidden=!on;if(on&&!topSet){const v=$('name').value;$('topl').value=/dime/i.test(v)?'dime':/btc|bitcoin/i.test(v)?'btc':/bond/i.test(v)?'bond':''}}
 $('topl').onchange=()=>{topSet=true};
 function hint(){
   const h=$('fhint'),n=+$('times').value||1,k=[];
@@ -223,8 +224,6 @@ function drawDash(){
     $('d-'+p).textContent=ready?B(Math.round(c)):'–';$('ds-'+p).textContent=k!==null?'Worth '+B(v.v)+' ('+S(k)+')':l?'Last deposit '+B(l.a)+' on '+dName(l.d):'\u00a0'}
   const T=capAll();$('d-cap').textContent=ready?B(Math.round(T)):'–';for(const b of document.querySelectorAll('.alloc'))seg(b,CAP.map(p=>['c-'+p+'x',capOf(p)]),'Capital: '+CAP.map(p=>PN[p]+' '+B(capOf(p))).join(', '));
   const bi=interest();$('d-bond').textContent=ready?B(Math.round(capOf('bond'))):'–';$('ds-bond').textContent=bi.length?'Interest received '+B(Math.round(bi.reduce((s,x)=>s+x.a,0))):'\u00a0';
-  const th=inv.filter(x=>x.p==='th'),a=sum2(th,'s'),b=sum2(th,'v'),t=Math.round(a+b);
-  $('d-th').textContent=ready?S(t):'–';$('d-th').className='num'+(t<0?' neg':t>0?' pos':'');$('ds-th').textContent=th.length?'Sold '+S(Math.round(a))+', dividends '+S(Math.round(b)):'\u00a0';
 }
 for(const x of document.querySelectorAll('.dash a'))x.addEventListener('click',()=>{iflt=x.dataset.v});
 function drawInvest(){

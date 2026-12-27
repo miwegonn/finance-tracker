@@ -89,7 +89,7 @@ dd{font-size:21px;line-height:1.35}
 .dash a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:baseline;text-decoration:none;padding:11px 12px;margin-inline:-12px;border-radius:var(--r2);transition:background-color .18s}.dash a:hover{background:var(--raise)}
 .dash span,.acc h2{display:flex;align-items:center;gap:9px}
 .dash span::before,.acc h2::before,.row.p-dime b::before,.row.p-btc b::before,.row.p-bond b::before{content:"";flex:none;width:11px;height:11px;border-radius:3px;background:var(--c)}
-.p-dime{--c:var(--blue)}.p-btc{--c:var(--brown)}.p-bond{--c:var(--violet)}.p-th{--c:var(--idle)}
+.p-dime{--c:var(--blue)}.p-btc{--c:var(--brown)}.p-bond{--c:var(--violet)}
 .dash b{font-size:19px}.dash small{grid-column:1/-1;font-size:14px;color:var(--mute);padding-left:20px}
 .two-up{display:grid;gap:36px}
 .brk h2{margin-bottom:10px}
@@ -103,8 +103,8 @@ dd{font-size:21px;line-height:1.35}
 .form{display:grid;gap:14px}.form h1,.form h2{font-size:22px}
 .money{font-size:32px;font-weight:600;min-height:66px;letter-spacing:-.01em}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-#pre{display:flex;gap:8px;overflow-x:auto;margin-inline:-24px;padding:2px 24px;scrollbar-width:none}#pre::-webkit-scrollbar{display:none}
-#pre button{flex:none;padding:8px 14px;gap:8px}#pre b{font-weight:600}#pre span{color:var(--mute);font-weight:450}
+#pre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#pre[hidden]{display:none}
+#pre button{padding:8px 10px;gap:8px;transition:none}#pre button:only-child{grid-column:1/-1;justify-self:start;padding-inline:18px}#pre button[aria-pressed=true]{background:var(--ink);color:var(--bg)}#pre button[aria-pressed=true] span{color:inherit}#pre b{font-weight:600}#pre span{color:var(--mute);font-weight:450}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border-radius:14px;padding:4px}
 .seg.s4{grid-template-columns:repeat(4,auto)}.seg.s5{grid-template-columns:repeat(5,auto);background:var(--panel)}
 .seg button{background:none;min-height:44px;border-radius:10px;padding:6px 8px;font-weight:500;color:var(--mute);font-size:15px}.seg button:hover{color:var(--ink)}
@@ -150,12 +150,12 @@ td button{background:none;padding:0;min-height:0;font-weight:450;font-size:15px;
   nav{position:fixed;inset:auto 0 0;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);background:#1c1a17f2;backdrop-filter:blur(14px);padding:8px 8px calc(8px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0}
   nav a{flex-direction:column;gap:3px;font-size:13px;padding:6px 2px;min-height:52px;justify-content:center}
   nav a.add svg{width:44px;height:32px;padding:4px 0;border-radius:11px;background:var(--blue);color:#0e1a29;stroke-width:2.4;margin-top:-4px}
-  #yrx{font-size:12px;letter-spacing:-.01em}.panel{padding:20px}#pre{margin-inline:-20px;padding-inline:20px}
+  #yrx{font-size:12px;letter-spacing:-.01em}.panel{padding:20px}
   .seg.s4 button,.seg.s5 button{font-size:14px;padding-inline:4px}
 }
 @media(max-width:700px){.gate{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:0 0 0 24px;gap:12px}.gt{padding:calc(48px + env(safe-area-inset-top)) 24px 0 0}.notes.big{height:auto;gap:12px;align-content:end;padding-bottom:36px}.notes.big i{height:9.5vh;border-radius:14px 0 0 14px}}
 @media(min-width:700px){
-  .dash{grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px;margin-top:16px}.dash a{grid-template-columns:minmax(0,1fr);align-content:start}.dash b{font-size:24px;padding-left:20px}
+  .dash{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;margin-top:16px}.dash a{grid-template-columns:minmax(0,1fr);align-content:start}.dash b{font-size:24px;padding-left:20px}
   .acc{grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}#empty{grid-template-columns:1fr auto;align-items:center}
   .two-up{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 56px;align-items:start}
 }
@@ -168,7 +168,7 @@ td button{background:none;padding:0;min-height:0;font-weight:450;font-size:15px;
   #sync{margin-top:auto;padding:8px 14px;text-align:left}
   .work{padding:30px 48px 72px 32px;width:100%;max-width:1320px;margin:0}.page{gap:40px}.mon{margin-bottom:-28px}
   .hero{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:56px;align-items:end}.cols{height:210px}
-  .panel{padding:28px}#pre{margin-inline:-28px;padding-inline:28px}
+  .panel{padding:28px}
   .split{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px;align-items:start}
   #toast{bottom:28px}
 }
