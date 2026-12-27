@@ -42,5 +42,8 @@
 ## ลบผิด
 รายการที่ลบจะอยู่ที่ Settings > Trash 30 วัน กด Restore เพื่อกู้คืน
 
+## Widget บน iPhone
+Settings > iPhone widget > Turn on จะส่งเฉพาะยอดรวมของเดือนและ Capital ไปที่ลิงก์ลับ (`users/{uid}/pub/{key}`) ใครมีลิงก์จะเห็นยอดรวม แต่ไม่เห็นรายการ กด Turn off เพื่อยกเลิกลิงก์
+
 ## ไฟล์
 `index.html` `app.css` `app.js` หน้าเว็บ, `store.js` ล็อกอินและฐานข้อมูล, `importer.js` อ่านไฟล์ Notion, `sw.js` ใช้ออฟไลน์, `libs.js` Firebase SDK 13.5.1 กับ fflate, `*.woff2` Figtree และ Anuphan (OFL)

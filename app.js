@@ -1,6 +1,6 @@
-import { firebaseConfig } from './config.js?v=3';
-import { firebaseStore, memoryStore, sampleBooks } from './store.js?v=3';
-import { readFiles } from './importer.js?v=3';
+import { firebaseConfig } from './config.js?v=4';
+import { firebaseStore, memoryStore, sampleBooks } from './store.js?v=4';
+import { readFiles } from './importer.js?v=4';
 
 const $=i=>document.getElementById(i);
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==='on')e.onclick=v;else if(a==='w')e.style.width=v;else if(a==='h')e.style.height=v;else if(a in e&&a!=='list')e[a]=v;else e.setAttribute(a,v)}e.append(...k.filter(x=>x!=null));return e};
@@ -48,11 +48,27 @@ function drawTrash(){
 let tt;function toast(m,b,f,stay){const t=$('toast');clearTimeout(tt);t.hidden=false;t.firstElementChild.textContent=m;const x=t.lastElementChild;x.hidden=!b;x.textContent=b||'';x.onclick=()=>{t.hidden=true;f?.()};if(!stay)tt=setTimeout(()=>t.hidden=true,7000)}
 function sync(t,c){const s=$('sync');s.textContent=t;s.className=c||''}
 
+/* totals for the iPhone widget: this month and the next one, and capital. Never names or entries. */
+let wk=null,sent='';
+function totals(){
+  const of=m=>{const l=all.filter(x=>x.d.startsWith(m)),e=l.filter(x=>x.t==='e');return{m,i:r2(sum(l,'i')),e:r2(sum(l,'e')),v:r2(sum(e.filter(x=>x.c==='INVEST'),'e'))}};
+  const m=today().slice(0,7);return{n:[of(m),of(addM(m,1))],c:Object.fromEntries(CAP.map(p=>[p,r2(capOf(p))]))};
+}
+function publish(s){
+  if(!wk||!settled||(s.fromCache&&!s.pending))return;
+  const t=JSON.stringify(totals()),k=wk+t;if(k===sent)return;sent=k;
+  store.publish(wk,JSON.stringify({...JSON.parse(t),at:Date.now()})).catch(()=>{sent=''});
+}
+function drawWidget(){$('won').hidden=!!wk;$('wlink').hidden=$('woff').hidden=!wk;$('wstate').textContent=wk?'On. The totals update each time you save something.':'Off.'}
+$('won').onclick=()=>{if(!col||!settled)return;const key=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');saveSettings({wk:key}).catch(e=>toast(WHYNOT(e)))};
+$('woff').onclick=()=>{const k=wk;if(!k)return;sent='';store.unpublish(k).catch(e=>toast(WHYNOT(e)));saveSettings({wk:null}).catch(e=>toast(WHYNOT(e)));toast('Widget link turned off')};
+$('wlink').onclick=()=>navigator.clipboard.writeText(store.link(wk)).then(()=>toast('Link copied'),()=>toast('Could not copy'));
+
 function ingest(snap){
-  docs=new Map();all=[];inv=[];trash=[];vals={};lists={...DEF};
+  docs=new Map();all=[];inv=[];trash=[];wk=null;vals={};lists={...DEF};
   for(const d of snap.docs){
     const v=d.data||{};
-    if(d.id==='settings'){for(const k in DEF)if(Array.isArray(v[k]))lists[k]=v[k].map(String);vals=v.val||{}}
+    if(d.id==='settings'){for(const k in DEF)if(Array.isArray(v[k]))lists[k]=v[k].map(String);vals=v.val||{};wk=typeof v.wk==='string'?v.wk:null}
     else if(d.id==='trash'){for(const[id,t]of Object.entries(v.items||{}))if(t?.e?.[0]?.v)trash.push({...t,id})}
     else if(d.id==='inv'){const items=v.items||{};docs.set('inv',items);for(const id in items){const x=items[id];if(x&&typeof x.d==='string'&&isFinite(x.a)&&x.p)inv.push({...x,a:+x.a,n:String(x.n||''),id})}}
     else if(d.id.startsWith('m-')){const items=v.items||{};docs.set(d.id.slice(2),items);
@@ -106,7 +122,7 @@ function draw(){
   $('csv').disabled=!all.length;$('icsv').disabled=!inv.length;
   drawDash();drawIForm();if(!$('p-portfolio').hidden)drawInvest();
   if(!$('p-trend').hidden)drawTrend();
-  if(!$('p-data').hidden){drawLists();drawTrash()}
+  if(!$('p-data').hidden){drawLists();drawTrash();drawWidget()}
 }
 function seg(box,parts,label){const t=parts.reduce((s,p)=>s+p[1],0);box.replaceChildren(...parts.filter(p=>p[1]>0).map(([c,v])=>el('i',{className:c,style:'flex-grow:'+v/t})));box.setAttribute('aria-label',label);box.classList.toggle('none',!t)}
 function drawFlow(I,E,v){seg($('flow'),[['f-inv',v],['f-exp',Math.max(0,E-v)],['f-left',Math.max(0,I-E)]],'Of '+B(I)+' income: '+B(v)+' invested, '+B(E-v)+' other spending, '+(I>=E?B(I-E)+' remaining':B(E-I)+' overspent'));$('flow').classList.toggle('over',E>I);if(E>I&&I>0)$('flow').style.setProperty('--at',I/E*100+'%')}
@@ -379,6 +395,12 @@ function online(s){
   else if(!s.fromCache)sync(demo?'Sample data':'Synced','ok');
 }
 let lastSnap=null;for(const e of['online','offline'])addEventListener(e,()=>lastSnap&&online(lastSnap));
+// ?add=Coffee opens the form with that shortcut chosen, for the widget's buttons
+let want=new URLSearchParams(location.search).get('add');
+function prefill(){
+  if(!want)return;const i=QUICK.e.findIndex(q=>q[0]===want);want=null;
+  history.replaceState(null,'',location.pathname+'#add');route();if(i>=0){setType('e');$('pre').children[i].click()}
+}
 function enter(u){
   $('uname').textContent=u.name;$('umail').textContent=u.email;show('app');
   sync('Connecting');clearTimeout(slow);slow=setTimeout(()=>{if(!settled)sync('Cannot reach your data, still trying','bad')},10000);
@@ -387,6 +409,7 @@ function enter(u){
     lastSnap=s;const was=settled;if(!s.fromCache||s.docs.length)settled=true;
     if(settled)clearTimeout(slow);online(s);
     if(s.changed||settled!==was)ingest(s);
+    publish(s);if(settled)prefill();
   },e=>{clearTimeout(slow);col=null;drawForm();drawIForm();sync(e?.code==='permission-denied'?'No access. Check the database rules':'Disconnected. Reload the page','bad')});
 }
 $('google').onclick=async()=>{

@@ -21,6 +21,10 @@ export function firebaseStore(config) {
       cb({ docs: s.docs.map(d => ({ id: d.id, data: d.data() })), changed: s.docChanges().length > 0, fromCache: s.metadata.fromCache, pending });
     }, err),
     write(books) { const b = F.writeBatch(db); for (const [id, items] of books) b.set(book(id), { items }, { merge: true }); return b.commit(); },
+    // Month and capital totals for the iPhone widget, at an address only the owner can create or change.
+    publish: (key, text) => F.setDoc(F.doc(db, 'users', uid, 'pub', key), { j: text }),
+    unpublish: key => F.writeBatch(db).delete(F.doc(db, 'users', uid, 'pub', key)).commit(),
+    link: key => `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/(default)/documents/users/${uid}/pub/${key}`,
     settings: data => F.setDoc(book('settings'), data, { merge: true }),
   };
 }
@@ -36,6 +40,7 @@ export function memoryStore(books = {}) {
     open(f) { cb = f; setTimeout(fire); },
     async write(l) { for (const [id, items] of l) put(id, { items }); fire(); },
     async settings(d) { put('settings', d); fire(); },
+    pub: {}, async publish(k, t) { this.pub[k] = t; }, async unpublish(k) { delete this.pub[k]; }, link: k => 'https://example.com/' + k,
   };
 }
 

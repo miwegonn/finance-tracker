@@ -173,4 +173,4 @@ td button{background:none;padding:0;min-height:0;font-weight:450;font-size:15px;
   #toast{bottom:28px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0}.tr b{font-weight:500;overflow-wrap:anywhere}.tr small{display:block;font-size:14px;color:var(--mute)}#trash{margin-top:8px}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0}.tr b{font-weight:500;overflow-wrap:anywhere}.tr small{display:block;font-size:14px;color:var(--mute)}#trash{margin-top:8px}#wstate{margin:6px 0 12px}
