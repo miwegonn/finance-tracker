@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Finance Tracker</title>
+<meta name="description" content="Log income, expenses and investments, and see the month at a glance.">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#12110f">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-apple.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Finance">
+<link rel="preload" href="figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="boot" role="status"><span class="notes" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="sr">Opening Finance Tracker</span></div>
+
+<main id="login" class="gate" hidden>
+  <div class="gt">
+    <h1>Finance Tracker</h1>
+    <p>Log what comes in and goes out, and see what the month has left. Entries sync to every device signed in with the same Google account.</p>
+    <button class="primary" id="google">Continue with Google</button>
+    <p id="lerr" class="err" role="alert"></p>
+  </div>
+  <div class="notes big" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+</main>
+
+<main id="setup" class="gate" hidden>
+  <div class="gt">
+    <h1>Finance Tracker</h1>
+    <p>This copy is not connected to a database yet. Paste your Firebase config into <b>config.js</b>, then reload. The steps are in README.md.</p>
+    <a class="btn" href="?demo">Look around with sample data</a>
+  </div>
+  <div class="notes big" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+</main>
+
+<div id="app" hidden>
+<header class="bar">
+  <a class="brand" href="#month">Finance Tracker</a>
+  <nav aria-label="Pages">
+    <a href="#month" class="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Home</span></a>
+    <a href="#portfolio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><span>Portfolio</span></a>
+    <a href="#add" class="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>Add</span></a>
+    <a href="#trend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Overview</span></a>
+    <a href="#data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg><span>Settings</span></a>
+  </nav>
+  <span id="sync" role="status"></span>
+</header>
+
+<main class="work">
+<div id="empty" class="panel" hidden>
+  <div><h2>Nothing here yet</h2><p>Bring your history over from Notion, or start with your first entry.</p></div>
+  <div class="acts"><a class="btn primary" href="#add">Add an entry</a><a class="btn" href="#data">Import from Notion</a></div>
+</div>
+
+<section id="p-month" class="page">
+  <div class="mon"><button data-m="-1" aria-label="Previous month">‹</button><h1 class="mname"></h1><button data-m="1" aria-label="Next month">›</button></div>
+  <div class="hero">
+    <div>
+      <p id="net" class="num" role="text">–</p>
+      <p id="netnote" class="mute">&nbsp;</p>
+      <div id="flow" class="stack" role="img"></div>
+      <dl class="stats"><div><dt>Income</dt><dd id="inc" class="num">–</dd></div><div><dt><i class="f-exp"></i>Expenses</dt><dd id="exp" class="num">–</dd></div><div><dt><i class="f-inv"></i>Invest</dt><dd id="expx" class="num">–</dd></div></dl>
+    </div>
+    <div class="chart"><p id="dayscap" class="cap"></p><div id="days" class="cols" role="img"></div><div class="axis" id="axis" aria-hidden="true"></div></div>
+  </div>
+
+  <div class="panel capital">
+    <div class="ch"><h2>Capital</h2><p id="d-cap" class="num">–</p></div>
+    <div class="stack alloc" role="img"></div>
+    <div class="dash">
+      <a href="#portfolio" data-v="dime" class="p-dime"><span>Dime</span><b class="num" id="d-dime">–</b><small id="ds-dime"></small></a>
+      <a href="#portfolio" data-v="btc" class="p-btc"><span>BTC</span><b class="num" id="d-btc">–</b><small id="ds-btc"></small></a>
+      <a href="#portfolio" data-v="bond" class="p-bond"><span>TH Gov Bond</span><b class="num" id="d-bond">–</b><small id="ds-bond"></small></a>
+      <a href="#portfolio" data-v="th" class="p-th"><span>Thai stocks P/L</span><b class="num" id="d-th">–</b><small id="ds-th"></small></a>
+    </div>
+  </div>
+
+  <div class="two-up">
+    <div class="brk"><h2>Where it went</h2><div id="bycat"></div></div>
+    <div class="brk"><h2>What it was paid from</h2><div id="bybank"></div></div>
+  </div>
+</section>
+
+<section id="p-add" class="page split" hidden>
+  <form class="panel form" id="form" autocomplete="off">
+    <h1 id="ftitle">Add entry</h1>
+    <div id="pre" aria-label="Frequent entries"></div>
+    <div class="seg" role="group" aria-label="Type"><button type="button" id="te" aria-pressed="true">Expense</button><button type="button" id="ti" aria-pressed="false">Income</button></div>
+    <label for="amt"><span id="amtl">Amount (THB)</span><input id="amt" class="money" inputmode="decimal" placeholder="0" required></label>
+    <label for="name">Name<input id="name" list="names" maxlength="120"><datalist id="names"></datalist></label>
+    <div class="two"><label for="cat">Category<select id="cat"></select></label><label for="bank">Account<select id="bank"></select></label></div>
+    <div class="two"><label for="date">Date<input id="date" type="date"></label><label for="times" id="timesw">Instalments<input id="times" type="number" inputmode="numeric" min="1" max="60" value="1"></label></div>
+    <label for="topl" id="toplw" hidden>Count as capital in<select id="topl"><option value="">Don't count</option><option value="dime">Dime</option><option value="btc">BTC</option><option value="bond">TH Gov Bond</option></select></label>
+    <div class="small mute" id="fhint" hidden></div>
+    <div class="acts"><button class="primary" id="save" disabled>Connecting</button><button type="button" id="del" class="danger" hidden>Delete</button><button type="button" id="cancel" hidden>Cancel</button></div>
+  </form>
+  <div>
+    <div class="lh"><h2>Entries</h2><input id="q" type="search" placeholder="Search all months" aria-label="Search all months"></div>
+    <div class="mon sm" id="lmon"><button data-m="-1" aria-label="Previous month">‹</button><strong class="mname"></strong><button data-m="1" aria-label="Next month">›</button></div>
+    <p id="sum" class="small mute"></p>
+    <div id="list"></div>
+  </div>
+</section>
+
+<section id="p-portfolio" class="page" hidden>
+  <div class="hero">
+    <div>
+      <h1 id="capnote">Capital put in</h1>
+      <p id="cap" class="num">–</p>
+      <div class="stack alloc" role="img"></div>
+      <dl class="stats"><div><dt>Added this year</dt><dd id="capy" class="num">–</dd></div><div><dt>Thai stocks sold</dt><dd id="thp" class="num">–</dd></div><div><dt>Dividends</dt><dd id="thd" class="num">–</dd></div></dl>
+    </div>
+    <div class="chart"><p id="cumcap" class="cap"></p><div id="cum" class="cols" role="img"></div><div class="axis" id="cumx" aria-hidden="true"></div></div>
+  </div>
+  <div class="panel acc">
+    <div class="p-dime"><h2>Dime</h2><p id="c-dime" class="num big">–</p><p id="g-dime" class="small mute"></p><form data-p="dime"><label for="v-dime">Value now (optional)<input id="v-dime" inputmode="decimal" placeholder="0"></label><button>Update</button></form></div>
+    <div class="p-btc"><h2>BTC</h2><p id="c-btc" class="num big">–</p><p id="g-btc" class="small mute"></p><form data-p="btc"><label for="v-btc">Value now (optional)<input id="v-btc" inputmode="decimal" placeholder="0"></label><button>Update</button></form></div>
+    <div class="p-bond"><h2>TH Gov Bond</h2><p id="c-bond" class="num big">–</p><p id="g-bond" class="small mute"></p></div>
+  </div>
+  <div class="split">
+    <div>
+      <form class="panel form" id="iform" autocomplete="off">
+        <h2 id="ititle">Add investment</h2>
+        <div class="seg s4" id="ip" role="group" aria-label="Portfolio"><button type="button" data-v="dime">Dime</button><button type="button" data-v="btc">BTC</button><button type="button" data-v="bond">Bond</button><button type="button" data-v="th">Thai stocks</button></div>
+        <div class="seg" id="it" role="group" aria-label="Type"><button type="button"></button><button type="button"></button></div>
+        <label for="iname"><span id="inamel">Source</span><input id="iname" list="inames" maxlength="120"><datalist id="inames"></datalist></label>
+        <div class="two" id="ibsw"><label for="ibuy">Average cost<input id="ibuy" inputmode="decimal"></label><label for="isell">Sell price<input id="isell" inputmode="decimal"></label></div>
+        <div class="two"><label for="iqty" id="iqtyw">Shares<input id="iqty" inputmode="decimal"></label><label for="idate">Date<input id="idate" type="date"></label></div>
+        <label for="iamt"><span id="iamtl">Amount (THB)</span><input id="iamt" class="money" placeholder="0"></label>
+        <div class="small mute" id="ihint" hidden></div>
+        <label class="ck" for="ipair" id="ipairw"><input id="ipair" type="checkbox" checked><span id="ipairl"></span></label>
+        <label for="ibank" id="ibankw">Account<select id="ibank"></select></label>
+        <div class="acts"><button class="primary" id="isave" disabled>Connecting</button><button type="button" id="idel" class="danger" hidden>Delete</button><button type="button" id="icancel" hidden>Cancel</button></div>
+      </form>
+      <div class="brk"><h2>Thai stocks by year</h2><table><thead><tr><th>Year</th><th>Sold</th><th>Dividends</th><th>Total</th></tr></thead><tbody id="thy"></tbody></table></div>
+      <div class="brk"><h2>Thai stocks by ticker</h2><table><thead><tr><th>Ticker</th><th>Sold</th><th>Dividends</th><th>Total</th></tr></thead><tbody id="ths"></tbody></table></div>
+    </div>
+    <div>
+      <div class="seg s5" id="if" role="group" aria-label="Filter entries"><button type="button" data-v="">All</button><button type="button" data-v="dime">Dime</button><button type="button" data-v="btc">BTC</button><button type="button" data-v="bond">Bond</button><button type="button" data-v="th">Thai stocks</button></div>
+      <div id="ilist"></div>
+    </div>
+  </div>
+</section>
+
+<section id="p-trend" class="page" hidden>
+  <h1 id="thead">Last 12 months</h1>
+  <dl class="stats kf" id="kf"></dl>
+  <div class="panel chart">
+    <p class="key cap"><span>Income</span><span class="e">Expenses</span></p>
+    <div id="yr" role="img" aria-label="Income and expenses over 12 months. The numbers are in the table below"></div><div id="yrx" aria-hidden="true"></div>
+  </div>
+  <div class="two-up">
+    <div class="brk"><h2>By month</h2><table><thead><tr><th>Month</th><th>In</th><th>Out</th><th>Left</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="brk"><h2>Spending by category, 12 months</h2><div id="ycat"></div></div>
+  </div>
+</section>
+
+<section id="p-data" class="page" hidden>
+  <h1>Settings</h1>
+  <div class="two-up">
+    <div>
+      <div class="acct"><div><b id="uname"></b><span id="umail" class="mute"></span></div><button id="out">Sign out</button></div>
+      <h2>Import from Notion</h2>
+      <p class="impbox note" role="status" hidden></p>
+      <label class="drop" for="zip"><b>Choose the Notion export</b><span>Drop the .zip here, or tap to pick it</span><input id="zip" type="file" accept=".zip,.csv" multiple></label>
+      <ol class="steps"><li>Open the Finance Tracker page in Notion on a computer.</li><li>Choose the ••• menu, then Export.</li><li>Set the format to Markdown &amp; CSV, include databases and subpages, and export.</li><li>Pick the .zip it gives you. You can import again later, only new rows are added.</li></ol>
+      <h2>Backup</h2>
+      <p id="cnt" class="mute">No entries yet</p>
+      <div class="acts wrap"><button id="json">Full backup</button><button id="csv">Income and expenses CSV</button><button id="icsv">Investments CSV</button></div>
+      <label class="filelink" for="restore">Restore a full backup<input id="restore" type="file" accept=".json"></label>
+    </div>
+    <div>
+      <h2>Categories and accounts</h2>
+      <p class="mute">Tap a name to remove it from the choices. Old entries that use it stay as they are.</p>
+      <div id="lists"></div>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+<div id="toast" role="status" hidden><span></span><button></button></div>
+<noscript><p style="padding:24px">Finance Tracker needs JavaScript.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
