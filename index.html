@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-apple.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Finance">
 <link rel="preload" href="figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=3">
 </head>
 <body>
 <div id="boot" role="status"><span class="notes" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="sr">Opening Finance Tracker</span></div>
@@ -168,6 +168,9 @@
       <p id="cnt" class="mute">No entries yet</p>
       <div class="acts wrap"><button id="json">Full backup</button><button id="csv">Income and expenses CSV</button><button id="icsv">Investments CSV</button></div>
       <label class="filelink" for="restore">Restore a full backup<input id="restore" type="file" accept=".json"></label>
+      <h2>Trash</h2>
+      <p class="mute">Deleted entries stay here for 30 days, then they are gone for good.</p>
+      <div id="trash"></div>
     </div>
     <div>
       <h2>Categories and accounts</h2>
@@ -180,6 +183,6 @@
 </div>
 <div id="toast" role="status" hidden><span></span><button></button></div>
 <noscript><p style="padding:24px">Finance Tracker needs JavaScript.</p></noscript>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

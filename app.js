@@ -1,6 +1,6 @@
-import { firebaseConfig } from './config.js';
-import { firebaseStore, memoryStore, sampleBooks } from './store.js';
-import { readFiles } from './importer.js';
+import { firebaseConfig } from './config.js?v=3';
+import { firebaseStore, memoryStore, sampleBooks } from './store.js?v=3';
+import { readFiles } from './importer.js?v=3';
 
 const $=i=>document.getElementById(i);
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==='on')e.onclick=v;else if(a==='w')e.style.width=v;else if(a==='h')e.style.height=v;else if(a in e&&a!=='list')e[a]=v;else e.setAttribute(a,v)}e.append(...k.filter(x=>x!=null));return e};
@@ -27,28 +27,38 @@ let cur=today().slice(0,7),flt=null,type='e',edit=null,dateSet=false,catSet=fals
 /* ---------- saving ---------- */
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const WHYNOT=e=>e?.code==='permission-denied'?'Not saved. The database rules are blocking this account':e?.code==='resource-exhausted'?'Not saved. The free daily limit is used up, try again tomorrow':'Not saved, something went wrong';
-const patch=g=>col.write(g.map(([m,items])=>[m==='inv'?'inv':'m-'+m,items]));
+const patch=g=>col.write(g.map(([m,items])=>[m==='inv'||m==='trash'?m:'m-'+m,items]));
 const saveSettings=d=>col.settings(d);
 function group(entries){const g=new Map();for(const[m,id,v]of entries){if(!g.has(m))g.set(m,{});g.get(m)[id]=v}return[...g]}
-/* a change is [month or 'inv', id, new value, old value]; swapping the two undoes it */
+/* a change is [month, 'inv' or 'trash', id, new value, old value]; swapping the two undoes it */
 async function commit(ch,msg,undo){
   toast(msg,undo?'Undo':null,undo&&(()=>commit(ch.map(([m,id,a,b])=>[m,id,b??null,a]).reverse(),'Undone')));
   try{await patch(group(ch))}
   catch(e){toast(WHYNOT(e),'Retry',()=>commit(ch,msg,undo),true)}
 }
+/* deleting moves entries to the trash doc in the same write; one trash item holds an entry and its linked twin */
+const KEEP=30,DAY=864e5;let trash=[],purged=false;
+const bin=ch=>[...ch,['trash',ch[0][1],{at:Date.now(),e:ch.map(([m,id,,v])=>({m,id,v}))},null]];
+function unbin(id){const t=trash.find(x=>x.id===id);if(!t||!col)return;const v=t.e[0].v;commit([...t.e.map(x=>[x.m,x.id,x.v,null]),['trash',id,null,{at:t.at,e:t.e}]],'Restored '+(v.n||v.c||PN[v.p])+(t.e.length>1?' here and in Portfolio':''),1)}
+function purge(){const old=trash.filter(t=>t.at<Date.now()-KEEP*DAY);trash=trash.filter(t=>!old.includes(t));if(purged||!old.length)return;purged=true;patch([['trash',Object.fromEntries(old.map(t=>[t.id,null]))]]).catch(()=>{})}
+function drawTrash(){
+  $('trash').replaceChildren(...(trash.length?trash.map(t=>{const{m,v}=t.e[0],left=Math.max(1,Math.ceil(KEEP-(Date.now()-t.at)/DAY));
+    return el('div',{className:'tr'},el('span',{},el('b',{},v.n||v.c||PN[v.p]||'No name'),el('small',{},[m==='inv'?PN[v.p]:v.c,B(v.a),dName(v.d)+' '+v.d.slice(0,4)].filter(Boolean).join(' · ')),el('small',{},PL(left,'day','days')+' left')),el('button',{type:'button',on:()=>unbin(t.id)},'Restore'))}):[el('p',{className:'mute'},'Trash is empty.')]));
+}
 let tt;function toast(m,b,f,stay){const t=$('toast');clearTimeout(tt);t.hidden=false;t.firstElementChild.textContent=m;const x=t.lastElementChild;x.hidden=!b;x.textContent=b||'';x.onclick=()=>{t.hidden=true;f?.()};if(!stay)tt=setTimeout(()=>t.hidden=true,7000)}
 function sync(t,c){const s=$('sync');s.textContent=t;s.className=c||''}
 
 function ingest(snap){
-  docs=new Map();all=[];inv=[];vals={};lists={...DEF};
+  docs=new Map();all=[];inv=[];trash=[];vals={};lists={...DEF};
   for(const d of snap.docs){
     const v=d.data||{};
     if(d.id==='settings'){for(const k in DEF)if(Array.isArray(v[k]))lists[k]=v[k].map(String);vals=v.val||{}}
+    else if(d.id==='trash'){for(const[id,t]of Object.entries(v.items||{}))if(t?.e?.[0]?.v)trash.push({...t,id})}
     else if(d.id==='inv'){const items=v.items||{};docs.set('inv',items);for(const id in items){const x=items[id];if(x&&typeof x.d==='string'&&isFinite(x.a)&&x.p)inv.push({...x,a:+x.a,n:String(x.n||''),id})}}
     else if(d.id.startsWith('m-')){const items=v.items||{};docs.set(d.id.slice(2),items);
       for(const id in items){const x=items[id];if(x&&typeof x.d==='string'&&isFinite(x.a))all.push({...x,a:+x.a,n:String(x.n||''),c:String(x.c||''),b:String(x.b||''),id})}}
   }
-  const o=(a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.k||0)-(a.k||0);all.sort(o);inv.sort(o);
+  const o=(a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.k||0)-(a.k||0);all.sort(o);inv.sort(o);trash.sort((a,b)=>b.at-a.at);purge();
   draw();
 }
 
@@ -96,7 +106,7 @@ function draw(){
   $('csv').disabled=!all.length;$('icsv').disabled=!inv.length;
   drawDash();drawIForm();if(!$('p-portfolio').hidden)drawInvest();
   if(!$('p-trend').hidden)drawTrend();
-  if(!$('p-data').hidden)drawLists();
+  if(!$('p-data').hidden){drawLists();drawTrash()}
 }
 function seg(box,parts,label){const t=parts.reduce((s,p)=>s+p[1],0);box.replaceChildren(...parts.filter(p=>p[1]>0).map(([c,v])=>el('i',{className:c,style:'flex-grow:'+v/t})));box.setAttribute('aria-label',label);box.classList.toggle('none',!t)}
 function drawFlow(I,E,v){seg($('flow'),[['f-inv',v],['f-exp',Math.max(0,E-v)],['f-left',Math.max(0,I-E)]],'Of '+B(I)+' income: '+B(v)+' invested, '+B(E-v)+' other spending, '+(I>=E?B(I-E)+' remaining':B(E-I)+' overspent'));$('flow').classList.toggle('over',E>I);if(E>I&&I>0)$('flow').style.setProperty('--at',I/E*100+'%')}
@@ -197,7 +207,7 @@ $('form').onsubmit=e=>{
   commit(en,'Saved '+(base.n||base.c)+' '+B(a)+(n>1?' × '+n+' months':'')+(pl?', also counted as '+PN[pl]+' capital':''),1);
   cur=d.slice(0,7);clearForm();draw();$('amt').focus({preventScroll:true});
 };
-$('del').onclick=()=>{const x=all.find(a=>a.id===edit);if(x){const v=inv.find(v=>v.l===x.id),ch=[[x.d.slice(0,7),x.id,null,strip(x)]];if(v)ch.push(['inv',v.id,null,strip(v)]);commit(ch,'Deleted '+(x.n||x.c)+(v?' here and in Portfolio':''),1)}endEdit()};
+$('del').onclick=()=>{const x=all.find(a=>a.id===edit);if(x){const v=inv.find(v=>v.l===x.id),ch=[[x.d.slice(0,7),x.id,null,strip(x)]];if(v)ch.push(['inv',v.id,null,strip(v)]);commit(bin(ch),'Deleted '+(x.n||x.c)+(v?' here and in Portfolio':''),1)}endEdit()};
 $('cancel').onclick=endEdit;
 $('te').onclick=()=>setType('e');$('ti').onclick=()=>setType('i');
 $('cat').onchange=()=>{catSet=true;drawTop();};$('bank').onchange=()=>{bankSet=true};
@@ -307,7 +317,7 @@ $('iform').onsubmit=e=>{
   commit(ch,'Saved '+(ip==='th'?n:PN[ip])+' '+(sell?S(a):B(a))+(pr?', also added to '+(pr==='inc'?'income':'expenses'):''),1);
   iClear();$('iname').value=auto(ip,ity);drawIForm();
 };
-$('idel').onclick=()=>{const x=inv.find(a=>a.id===iedit);if(x){const tx=x.l&&all.find(t=>t.id===x.l),ch=[['inv',x.id,null,strip(x)]];if(tx)ch.push([tx.d.slice(0,7),tx.id,null,strip(tx)]);commit(ch,'Deleted'+(tx?' here and in your monthly entries':''),1)}iEnd()};
+$('idel').onclick=()=>{const x=inv.find(a=>a.id===iedit);if(x){const tx=x.l&&all.find(t=>t.id===x.l),ch=[['inv',x.id,null,strip(x)]];if(tx)ch.push([tx.d.slice(0,7),tx.id,null,strip(tx)]);commit(bin(ch),'Deleted'+(tx?' here and in your monthly entries':''),1)}iEnd()};
 $('icancel').onclick=iEnd;
 for(const f of document.querySelectorAll('.acc form'))f.onsubmit=e=>{e.preventDefault();const p=f.dataset.p,i=$('v-'+p),v=num(i.value);if(!col)return;if(v===null||!(v>=0)){toast('Enter the value as a number');return}i.value='';i.blur();saveSettings({val:{[p]:{v:r2(v),d:today()}}}).catch(e=>{i.value=v;toast(WHYNOT(e))});toast(PN[p]+' value updated')};
 
