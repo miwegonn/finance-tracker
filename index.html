@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-apple.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Finance">
 <link rel="preload" href="figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=4">
+<link rel="stylesheet" href="app.css?v=5">
 </head>
 <body>
 <div id="boot" role="status"><span class="notes" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="sr">Opening Finance Tracker</span></div>
@@ -177,7 +177,10 @@
       <div id="trash"></div>
     </div>
     <div>
-      <h2>Categories and accounts</h2>
+      <h2>Shortcuts</h2>
+      <p class="mute">The buttons at the top of Add. Tap one to change it. Leave the amount empty to type it each time.</p>
+      <div id="quick"></div>
+      <h2 class="next">Categories and accounts</h2>
       <p class="mute">Tap a name to remove it from the choices. Old entries that use it stay as they are.</p>
       <div id="lists"></div>
     </div>
@@ -187,6 +190,6 @@
 </div>
 <div id="toast" role="status" hidden><span></span><button></button></div>
 <noscript><p style="padding:24px">Finance Tracker needs JavaScript.</p></noscript>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>

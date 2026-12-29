@@ -134,7 +134,7 @@ td button{background:none;padding:0;min-height:0;font-weight:450;font-size:15px;
 #yrx{display:flex;gap:clamp(4px,1.2vw,16px);font-size:13px;color:var(--mute);margin-top:8px}#yrx span{flex:1;text-align:center}
 
 /* Settings */
-#p-data h2{margin:30px 0 8px}#p-data .two-up>div:last-child h2{margin-top:0}
+#p-data h2{margin:30px 0 8px}#p-data .two-up>div:last-child h2:first-child{margin-top:0}
 .acct{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--panel);border-radius:var(--r);padding:16px 16px 16px 22px}.acct b,.acct span{display:block;overflow-wrap:anywhere}.acct b{font-weight:600}.acct button{white-space:nowrap;flex:none}
 .drop{position:relative;gap:2px;background:var(--panel);border:1.5px dashed #57504640;border-color:#5f584c;border-radius:var(--r);padding:26px 22px;text-align:center;cursor:pointer;transition:background-color .18s,border-color .18s}.drop b{color:var(--ink);font-size:17px;font-weight:600}.drop:hover,.drop.on{background:var(--raise);border-color:var(--blue)}
 .drop input,.filelink input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}
@@ -174,3 +174,5 @@ td button{background:none;padding:0;min-height:0;font-weight:450;font-size:15px;
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0}.tr b{font-weight:500;overflow-wrap:anywhere}.tr small{display:block;font-size:14px;color:var(--mute)}#trash{margin-top:8px}#wstate{margin:6px 0 12px}
+#quick>div{margin-top:22px}#quick b{font-weight:600}#quick .tags button::after{content:none}#quick .tags button[aria-pressed=true]{background:var(--ink);color:var(--bg)}#quick .tags button{transition:none;overflow-wrap:anywhere}.qf{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,.8fr);gap:8px;margin:0 0 10px}
+@media(max-width:599px){.qf{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.qf select{grid-column:1/-1;order:1}}

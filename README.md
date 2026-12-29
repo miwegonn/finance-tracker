@@ -39,6 +39,9 @@
 - iPhone: เปิดลิงก์ใน Safari > Share > Add to Home Screen
 - Android: เปิดใน Chrome > ⋮ > Add to Home screen
 
+## ปุ่มลัด
+แต่ละบัญชีตั้งปุ่มลัดในหน้า Add ของตัวเองได้ที่ Settings > Shortcuts
+
 ## ลบผิด
 รายการที่ลบจะอยู่ที่ Settings > Trash 30 วัน กด Restore เพื่อกู้คืน
 

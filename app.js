@@ -1,6 +1,6 @@
-import { firebaseConfig } from './config.js?v=4';
-import { firebaseStore, memoryStore, sampleBooks } from './store.js?v=4';
-import { readFiles } from './importer.js?v=4';
+import { firebaseConfig } from './config.js?v=5';
+import { firebaseStore, memoryStore, sampleBooks } from './store.js?v=5';
+import { readFiles } from './importer.js?v=5';
 
 const $=i=>document.getElementById(i);
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==='on')e.onclick=v;else if(a==='w')e.style.width=v;else if(a==='h')e.style.height=v;else if(a in e&&a!=='list')e[a]=v;else e.setAttribute(a,v)}e.append(...k.filter(x=>x!=null));return e};
@@ -21,7 +21,7 @@ const mName=(m,s)=>{const[y,o]=m.split('-').map(Number);return(s?MS:MF)[o-1]+' '
 const dim=m=>{const[y,o]=m.split('-').map(Number);return new Date(y,o,0).getDate()};
 const dName=d=>{const[y,o,k]=d.split('-').map(Number);return WD[new Date(y,o-1,k).getDay()]+' '+k+' '+MS[o-1]};
 
-let col=null,docs=new Map(),all=[],inv=[],vals={},lists={...DEF},settled=false;
+let col=null,docs=new Map(),all=[],inv=[],vals={},lists={...DEF},settled=false,mine={};
 let cur=today().slice(0,7),flt=null,type='e',edit=null,dateSet=false,catSet=false,bankSet=false,busy=false,backY=0;
 
 /* ---------- saving ---------- */
@@ -65,10 +65,10 @@ $('woff').onclick=()=>{const k=wk;if(!k)return;sent='';store.unpublish(k).catch(
 $('wlink').onclick=()=>navigator.clipboard.writeText(store.link(wk)).then(()=>toast('Link copied'),()=>toast('Could not copy'));
 
 function ingest(snap){
-  docs=new Map();all=[];inv=[];trash=[];wk=null;vals={};lists={...DEF};
+  docs=new Map();all=[];inv=[];trash=[];wk=null;vals={};lists={...DEF};mine={};
   for(const d of snap.docs){
     const v=d.data||{};
-    if(d.id==='settings'){for(const k in DEF)if(Array.isArray(v[k]))lists[k]=v[k].map(String);vals=v.val||{};wk=typeof v.wk==='string'?v.wk:null}
+    if(d.id==='settings'){for(const k in DEF)if(Array.isArray(v[k]))lists[k]=v[k].map(String);vals=v.val||{};wk=typeof v.wk==='string'?v.wk:null;for(const t of['e','i'])if(Array.isArray(v.quick?.[t]))mine[t]=v.quick[t].filter(q=>q&&typeof q.n==='string'&&q.n&&typeof q.c==='string')}
     else if(d.id==='trash'){for(const[id,t]of Object.entries(v.items||{}))if(t?.e?.[0]?.v)trash.push({...t,id})}
     else if(d.id==='inv'){const items=v.items||{};docs.set('inv',items);for(const id in items){const x=items[id];if(x&&typeof x.d==='string'&&isFinite(x.a)&&x.p)inv.push({...x,a:+x.a,n:String(x.n||''),id})}}
     else if(d.id.startsWith('m-')){const items=v.items||{};docs.set(d.id.slice(2),items);
@@ -122,7 +122,7 @@ function draw(){
   $('csv').disabled=!all.length;$('icsv').disabled=!inv.length;
   drawDash();drawIForm();if(!$('p-portfolio').hidden)drawInvest();
   if(!$('p-trend').hidden)drawTrend();
-  if(!$('p-data').hidden){drawLists();drawTrash();drawWidget()}
+  if(!$('p-data').hidden){drawQuick();drawLists();drawTrash();drawWidget()}
 }
 function seg(box,parts,label){const t=parts.reduce((s,p)=>s+p[1],0);box.replaceChildren(...parts.filter(p=>p[1]>0).map(([c,v])=>el('i',{className:c,style:'flex-grow:'+v/t})));box.setAttribute('aria-label',label);box.classList.toggle('none',!t)}
 function drawFlow(I,E,v){seg($('flow'),[['f-inv',v],['f-exp',Math.max(0,E-v)],['f-left',Math.max(0,I-E)]],'Of '+B(I)+' income: '+B(v)+' invested, '+B(E-v)+' other spending, '+(I>=E?B(I-E)+' remaining':B(E-I)+' overspent'));$('flow').classList.toggle('over',E>I);if(E>I&&I>0)$('flow').style.setProperty('--at',I/E*100+'%')}
@@ -157,12 +157,38 @@ function drawLists(){
   }));
 }
 
+/* shortcuts: tap one to change it, or fill in the row to add one */
+let qe=null;
+function drawQuick(force){
+  if(!force&&$('quick').contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName))return;
+  $('quick').replaceChildren(...[['e','Expense shortcuts','exp'],['i','Income shortcuts','inc']].map(([t,title,k])=>{
+    const Q=quick(t),i=qe?.t===t&&qe.i<Q.length?qe.i:-1,cur=i<0?['','',0]:Q[i];
+    const n=el('input',{maxLength:24,value:cur[0],placeholder:'Name','aria-label':'Shortcut name'}),a=el('input',{inputMode:'decimal',value:cur[2]||'',placeholder:'Amount','aria-label':'Amount, optional'});
+    const c=el('select',{'aria-label':'Shortcut category'});opts(c,lists[k]);if(cur[1])setSel(c,cur[1],lists[k]);
+    const go=(l,msg)=>{if(!settled){toast('Still loading your settings. Try again in a moment');return}const old=mine[t]?Q:null,put=v=>saveSettings({quick:{[t]:v&&v.map(([n,c,a])=>a?{n,c,a}:{n,c})}}).catch(e=>toast(WHYNOT(e)));qe=null;put(l);drawQuick(1);toast(msg,'Undo',()=>put(old))};
+    const save=()=>{const name=n.value.trim(),v=a.value.trim()?num(a.value):0;
+      if(!name){toast('Enter a name');n.focus();return}
+      if(v===null||!(v>=0)){toast('Enter the amount as a number, or leave it empty');a.focus();return}
+      if(Q.some((q,j)=>j!==i&&q[0].toLowerCase()===name.toLowerCase())){toast('You already have a shortcut called '+name);n.focus();return}
+      if(i<0&&Q.length>=12){toast('12 shortcuts at most. Remove one first');return}
+      const l=[...Q];l[i<0?l.length:i]=[name,c.value,r2(v)];go(l,(i<0?'Added ':'Changed ')+name)};
+    for(const x of[n,a])x.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}};
+    const B2=(label,on)=>el('button',{type:'button',on},label);
+    return el('div',{},el('b',{},title),
+      el('div',{className:'tags'},...Q.map((q,j)=>el('button',{type:'button','aria-pressed':String(j===i),on:()=>{qe=j===i?null:{t,i:j};drawQuick(1)}},q[0]+(q[2]?' '+nf.format(q[2]):'')))),
+      el('div',{className:'qf'},n,c,a),
+      el('div',{className:'acts wrap'},B2(i<0?'Add shortcut':'Save',save),...(i<0?[]:[...(i?[B2('Move earlier',()=>{const l=[...Q];[l[i-1],l[i]]=[l[i],l[i-1]];go(l,'Moved '+cur[0])})]:[]),B2('Remove',()=>go(Q.filter((_,j)=>j!==i),'Removed '+cur[0])),B2('Cancel',()=>{qe=null;drawQuick(1)})])));
+  }));
+}
+
 /* ---------- form ---------- */
 function opts(s,l){const v=s.value,full=[...l];if(v&&!full.includes(v)&&s.dataset.keep===v)full.push(v);const sig=full.join('|');if(s.dataset.sig===sig)return;s.dataset.sig=sig;s.replaceChildren(...full.map(x=>el('option',{value:x},x)));if(full.includes(v))s.value=v}
 function setSel(s,v,l){s.dataset.keep=v;if(v&&!l.includes(v)){s.dataset.sig='';s.replaceChildren(...[...l,v].map(x=>el('option',{value:x},x)))}s.value=v}
 const cats=()=>lists[type==='e'?'exp':'inc'];
 // Shortcuts above the form: name, category, and an amount only where it is always the same.
 const QUICK={e:[['Coffee','COFFEE'],['Snack','SNACK/BEVERAGE'],['Breakfast','FOOD'],['Lunch','FOOD'],['Dinner','FOOD'],['Protein','FOOD']],i:[['Salary','Salary',1000]]};
+// An account that has not changed them gets the set above; its own set lives in its settings.
+const quick=t=>mine[t]?mine[t].map(q=>[q.n,q.c,q.a>0?q.a:0]):QUICK[t];
 let lastPre='';
 function drawForm(){
   opts($('cat'),cats());opts($('bank'),lists.bank);
@@ -174,17 +200,17 @@ function drawForm(){
   $('save').disabled=!col;$('save').textContent=!col?'Connecting':edit?'Save changes':'Save';
   if(!dateSet&&!edit&&$('date').value!==today())$('date').value=today();
   hint();
-  $('pre').hidden=!!edit;
-  const sig=type+all.length+(all[0]?.id||'');
+  $('pre').hidden=!!edit||!quick(type).length;
+  const Q=quick(type),sig=type+all.length+(all[0]?.id||'')+JSON.stringify(Q);
   if(sig!==lastPre){lastPre=sig;
-    $('pre').replaceChildren(...QUICK[type].map(([n,c,v])=>el('button',{type:'button',on:()=>{$('name').value=n;if(v)$('amt').value=v;setSel($('cat'),c,cats());catSet=true;topSet=false;drawTop();$('amt').focus();}},el('b',{},n),v?el('span',{},nf.format(v)):'')));
+    $('pre').replaceChildren(...Q.map(([n,c,v])=>el('button',{type:'button',on:()=>{$('name').value=n;if(v)$('amt').value=v;setSel($('cat'),c,cats());catSet=true;topSet=false;drawTop();$('amt').focus();}},el('b',{},n),v?el('span',{},nf.format(v)):'')));
     const seen=new Set();for(const x of all){if(x.t===type&&x.n)seen.add(x.n);if(seen.size>=150)break}
     $('names').replaceChildren(...[...seen].map(v=>el('option',{value:v})));
   }
   drawTop();
 }
 let topSet=false;
-function drawTop(){QUICK[type].forEach(([n,c],i)=>$('pre').children[i]?.setAttribute('aria-pressed',$('name').value.trim()===n&&$('cat').value===c));const on=type==='e'&&!edit&&$('cat').value==='INVEST'&&(+$('times').value||1)===1;$('toplw').hidden=!on;if(on&&!topSet){const v=$('name').value;$('topl').value=/dime/i.test(v)?'dime':/btc|bitcoin/i.test(v)?'btc':/bond/i.test(v)?'bond':''}}
+function drawTop(){quick(type).forEach(([n,c],i)=>$('pre').children[i]?.setAttribute('aria-pressed',$('name').value.trim()===n&&$('cat').value===c));const on=type==='e'&&!edit&&$('cat').value==='INVEST'&&(+$('times').value||1)===1;$('toplw').hidden=!on;if(on&&!topSet){const v=$('name').value;$('topl').value=/dime/i.test(v)?'dime':/btc|bitcoin/i.test(v)?'btc':/bond/i.test(v)?'bond':''}}
 $('topl').onchange=()=>{topSet=true};
 function hint(){
   const h=$('fhint'),n=+$('times').value||1,k=[];
@@ -382,7 +408,7 @@ const cq=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"'
 const saveCsv=(name,rows)=>download(name+'-'+today()+'.csv','text/csv','\ufeff'+rows.map(r=>r.map(cq).join(',')).join('\r\n'));
 $('csv').onclick=()=>saveCsv('finance-tracker',[['Date','Name','Type','Amount','Category','Bank'],...all.map(x=>[x.d,x.n,x.t==='i'?'Income':'Expense',x.a,x.c,x.b])]);
 $('icsv').onclick=()=>saveCsv('investments',[['Date','Portfolio','Type','Name','Amount','Shares','Buy','Sell'],...inv.map(x=>[x.d,x.p==='th'?'TH Stocks':PN[x.p],x.p==='bond'?tn(x.p,x.t):{d:'Deposit',w:'Withdraw',s:'SELL',v:'DIVIDEND'}[x.t],x.n,x.a,x.q,x.bp,x.sp])]);
-$('json').onclick=()=>{const books={settings:{...lists,val:vals}};for(const[k,v]of docs)books[k==='inv'?'inv':'m-'+k]={items:v};download('finance-tracker-backup-'+today()+'.json','application/json',JSON.stringify({app:'finance-tracker',v:1,books}))};
+$('json').onclick=()=>{const books={settings:{...lists,val:vals,...(Object.keys(mine).length?{quick:mine}:{})}};for(const[k,v]of docs)books[k==='inv'?'inv':'m-'+k]={items:v};download('finance-tracker-backup-'+today()+'.json','application/json',JSON.stringify({app:'finance-tracker',v:1,books}))};
 
 /* ---------- sign-in and start ---------- */
 const demo=new URLSearchParams(location.search).has('demo'),ready=!!firebaseConfig.apiKey;
@@ -398,8 +424,8 @@ let lastSnap=null;for(const e of['online','offline'])addEventListener(e,()=>last
 // ?add=Coffee opens the form with that shortcut chosen, for the widget's buttons
 let want=new URLSearchParams(location.search).get('add');
 function prefill(){
-  if(!want)return;const i=QUICK.e.findIndex(q=>q[0]===want);want=null;
-  history.replaceState(null,'',location.pathname+'#add');route();if(i>=0){setType('e');$('pre').children[i].click()}
+  if(!want)return;const w=want,i=quick('e').findIndex(q=>q[0]===w),d=QUICK.e.find(q=>q[0]===w);want=null;
+  history.replaceState(null,'',location.pathname+'#add');route();setType('e');if(i>=0)$('pre').children[i].click();else if(d){$('name').value=d[0];setSel($('cat'),d[1],cats());catSet=true;drawTop()}
 }
 function enter(u){
   $('uname').textContent=u.name;$('umail').textContent=u.email;show('app');
