@@ -1,6 +1,6 @@
-import { firebaseConfig } from './config.js?v=6';
-import { firebaseStore, memoryStore, sampleBooks } from './store.js?v=6';
-import { readFiles } from './importer.js?v=6';
+import { firebaseConfig } from './config.js?v=7';
+import { firebaseStore, memoryStore, sampleBooks } from './store.js?v=7';
+import{readBackup}from'./importer.js?v=7';
 
 const $=i=>document.getElementById(i);
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==='on')e.onclick=v;else if(a==='w')e.style.width=v;else if(a==='h')e.style.height=v;else if(a in e&&a!=='list')e[a]=v;else e.setAttribute(a,v)}e.append(...k.filter(x=>x!=null));return e};
@@ -377,33 +377,19 @@ addEventListener('hashchange',()=>{if(!busy)say('');route()});
 
 /* ---------- import and backup ---------- */
 function say(t){for(const b of document.querySelectorAll('.impbox')){b.hidden=!t;b.textContent=t||''}}
-const BAD={'no-tables':'No income, expense or investment tables were found in that file. Export the Finance Tracker page from Notion as Markdown & CSV with subpages included.','not-backup':'That file is not a Finance Tracker backup.'};
-async function runImport(files){
-  if(busy||!files.length)return;
+const BAD={'not-backup':'That file is not a Finance Tracker backup.'};
+async function restore(file){
+  if(busy||!file)return;
   if(!col||!settled){toast('Still loading your entries. Try again in a moment');return}
   busy=true;draw();say('Reading your file');
   try{
-    const f=await readFiles([...files]);
-    if(f.books){const g=Object.entries(f.books).filter(([id,v])=>v?.items).map(([id,v])=>[id,v.items]);const w=[col.write(g)];if(f.books.settings)w.push(col.settings(f.books.settings));await Promise.race([Promise.all(w),wait(20000)]);say('Backup restored.')}
-    else{
-      const have=new Set();for(const[,it]of docs)for(const id in it)have.add(id);
-      const en=f.entries.filter(e=>!have.has(e[1])),n=en.filter(e=>e[0]!=='inv').length,k=en.length-n;
-      if(en.length){
-        const more={exp:new Set(lists.exp),inc:new Set(lists.inc),bank:new Set(lists.bank)};
-        for(const[m,,v]of en)if(m!=='inv'){if(v.c)more[v.t==='i'?'inc':'exp'].add(v.c);if(v.b)more.bank.add(v.b)}
-        await Promise.race([Promise.all([patch(group(en)),saveSettings({exp:[...more.exp],inc:[...more.inc],bank:[...more.bank]})]),wait(20000)]);
-      }
-      const names={tx:'income and expenses',dime:'Dime',btc:'BTC',th:'Thai stocks'},miss=Object.keys(names).filter(x=>!f.found.includes(x));
-      say('Import finished. Added '+PL(n,'income or expense entry','income and expense entries')+' and '+PL(k,'investment entry','investment entries')+(f.entries.length-en.length?', '+nf.format(f.entries.length-en.length)+' were already here':'')+(f.skipped?', skipped '+PL(f.skipped,'row')+' with no amount or date':'')+'.'+(miss.length?' Not in this file: '+miss.map(x=>names[x]).join(', ')+'.':''));
-    }
-  }catch(e){say(BAD[e?.code]||(e?.code?WHYNOT(e):'That file could not be read'+(e?.message?': '+String(e.message).slice(0,140):'')+'.'))}
+    const books=await readBackup(file),w=[col.write(Object.entries(books).filter(([,v])=>v?.items).map(([id,v])=>[id,v.items]))];
+    if(books.settings)w.push(col.settings(books.settings));
+    await Promise.race([Promise.all(w),wait(20000)]);say('Backup restored.');
+  }catch(e){say(BAD[e?.code]||(e?.code?WHYNOT(e):'That file could not be read.'))}
   busy=false;draw();
 }
-for(const i of document.querySelectorAll('input[type=file]'))i.onchange=async()=>{await runImport(i.files);i.value=''};
-for(const z of document.querySelectorAll('.drop')){
-  z.ondragover=e=>{e.preventDefault();z.classList.add('on')};z.ondragleave=()=>z.classList.remove('on');
-  z.ondrop=e=>{e.preventDefault();z.classList.remove('on');runImport(e.dataTransfer.files)};
-}
+$('restore').onchange=async e=>{const i=e.target;await restore(i.files[0]);i.value=''};
 function download(name,type,text){const a=el('a',{href:URL.createObjectURL(new Blob([text],{type})),download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const cq=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 const saveCsv=(name,rows)=>download(name+'-'+today()+'.csv','text/csv','\ufeff'+rows.map(r=>r.map(cq).join(',')).join('\r\n'));

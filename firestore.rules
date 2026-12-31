@@ -1,3 +1,5 @@
+// DO NOT paste this file over the live rules. The live rules in Firebase also limit access to a list of allowed
+// emails, which is left out here because this repository is public. Edit the live rules in the Firebase console.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {

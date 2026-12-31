@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-apple.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Finance">
 <link rel="preload" href="figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=6">
+<link rel="stylesheet" href="app.css?v=7">
 </head>
 <body>
 <div id="boot" role="status"><span class="notes" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="sr">Opening Finance Tracker</span></div>
@@ -18,7 +18,7 @@
 <main id="login" class="gate" hidden>
   <div class="gt">
     <h1>Finance Tracker</h1>
-    <p>Log what comes in and goes out, and see what the month has left. Entries sync to every device signed in with the same Google account.</p>
+    <p>Log what comes in and goes out, and see where the month stands. Entries sync to every device signed in with the same Google account.</p>
     <button class="primary" id="google">Continue with Google</button>
     <p id="lerr" class="err" role="alert"></p>
   </div>
@@ -49,8 +49,8 @@
 
 <main class="work">
 <div id="empty" class="panel" hidden>
-  <div><h2>Nothing here yet</h2><p>Bring your history over from Notion, or start with your first entry.</p></div>
-  <div class="acts"><a class="btn primary" href="#add">Add an entry</a><a class="btn" href="#data">Import from Notion</a></div>
+  <div><h2>Nothing here yet</h2><p>Start with your first entry, or restore a backup in Settings.</p></div>
+  <div class="acts"><a class="btn primary" href="#add">Add an entry</a><a class="btn" href="#data">Open Settings</a></div>
 </div>
 
 <section id="p-month" class="page">
@@ -150,7 +150,7 @@
     <div id="yr" role="img" aria-label="Income and expenses over 12 months. The numbers are in the table below"></div><div id="yrx" aria-hidden="true"></div>
   </div>
   <div class="two-up">
-    <div class="brk"><h2>By month</h2><table><thead><tr><th>Month</th><th>In</th><th>Out</th><th>Left</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="brk"><h2>By month</h2><table><thead><tr><th>Month</th><th>In</th><th>Out</th><th>Net</th></tr></thead><tbody id="tb"></tbody></table></div>
     <div class="brk"><h2>Spending by category, 12 months</h2><div id="ycat"></div></div>
   </div>
 </section>
@@ -160,14 +160,11 @@
   <div class="two-up">
     <div>
       <div class="acct"><div><b id="uname"></b><span id="umail" class="mute"></span></div><button id="out">Sign out</button></div>
-      <h2>Import from Notion</h2>
-      <p class="impbox note" role="status" hidden></p>
-      <label class="drop" for="zip"><b>Choose the Notion export</b><span>Drop the .zip here, or tap to pick it</span><input id="zip" type="file" accept=".zip,.csv" multiple></label>
-      <ol class="steps"><li>Open the Finance Tracker page in Notion on a computer.</li><li>Choose the ••• menu, then Export.</li><li>Set the format to Markdown &amp; CSV, include databases and subpages, and export.</li><li>Pick the .zip it gives you. You can import again later, only new rows are added.</li></ol>
       <h2>Backup</h2>
       <p id="cnt" class="mute">No entries yet</p>
       <div class="acts wrap"><button id="json">Full backup</button><button id="csv">Income and expenses CSV</button><button id="icsv">Investments CSV</button></div>
       <label class="filelink" for="restore">Restore a full backup<input id="restore" type="file" accept=".json"></label>
+      <p class="impbox note" role="status" hidden></p>
       <h2>iPhone widget</h2>
       <p class="mute">Puts this month's totals and your capital at a private link for the widget. Anyone who has the link can see those totals, but not your entries.</p>
       <p id="wstate" class="small"></p>
@@ -190,6 +187,6 @@
 </div>
 <div id="toast" role="status" hidden><span></span><button></button></div>
 <noscript><p style="padding:24px">Finance Tracker needs JavaScript.</p></noscript>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>
