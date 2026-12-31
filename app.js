@@ -1,6 +1,6 @@
-import { firebaseConfig } from './config.js?v=5';
-import { firebaseStore, memoryStore, sampleBooks } from './store.js?v=5';
-import { readFiles } from './importer.js?v=5';
+import { firebaseConfig } from './config.js?v=6';
+import { firebaseStore, memoryStore, sampleBooks } from './store.js?v=6';
+import { readFiles } from './importer.js?v=6';
 
 const $=i=>document.getElementById(i);
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a==='on')e.onclick=v;else if(a==='w')e.style.width=v;else if(a==='h')e.style.height=v;else if(a in e&&a!=='list')e[a]=v;else e.setAttribute(a,v)}e.append(...k.filter(x=>x!=null));return e};
@@ -95,11 +95,12 @@ function rowsInto(box,l){
   }
   box.replaceChildren(...out);
 }
+const big=(id,s)=>{$(id).textContent=s;$(id).style.setProperty('--n',Math.max(8,s.length))};
 function draw(){
   const m=all.filter(x=>x.d.startsWith(cur)),ex=m.filter(x=>x.t==='e'),I=sum(m,'i'),E=sum(m,'e'),invx=ex.reduce((s,x)=>x.c==='INVEST'?s+x.a:s,0),now=today(),isNow=cur===now.slice(0,7);
   for(const e of document.querySelectorAll('.mname'))e.textContent=mName(cur);
   const ready=settled||all.length;
-  const N=r2(I-E);$('net').textContent=ready?B(N):'–';$('net').className='num'+(ready&&N>0?' pos':ready&&N<0?' neg':'');$('net').setAttribute('aria-label',(N<0?'Overspent ':'Remaining ')+B(Math.abs(N)));
+  const N=r2(I-E);big('net',ready?B(N):'–');$('net').className='num'+(ready&&N>0?' pos':ready&&N<0?' neg':'');$('net').setAttribute('aria-label',(N<0?'Overspent ':'Remaining ')+B(Math.abs(N)));
   $('inc').textContent=ready?B(I):'–';$('exp').textContent=ready?B(E):'–';$('expx').textContent=ready?B(invx):'–';
   drawFlow(ready?I:0,ready?E:0,ready?invx:0);
   let note='';const left=dim(cur)-(+now.slice(8))+1;
@@ -280,7 +281,7 @@ function drawDash(){
 for(const x of document.querySelectorAll('.dash a'))x.addEventListener('click',()=>{iflt=x.dataset.v});
 function drawInvest(){
   const ready=settled||inv.length,y=today().slice(0,4),T=capAll(),th=inv.filter(x=>x.p==='th'),ps=sum2(th,'s'),pv=sum2(th,'v');
-  $('cap').textContent=ready?B(T):'–';$('capy').textContent=ready?B(capAll(x=>x.d.startsWith(y))):'–';
+  big('cap',ready?B(T):'–');$('capy').textContent=ready?B(capAll(x=>x.d.startsWith(y))):'–';
   $('thp').textContent=ready?S(ps):'–';$('thd').textContent=ready?B(pv):'–';
   const ca=inv.filter(x=>x.p!=='th'),end=today().slice(0,7);let first=ca.length?ca[ca.length-1].d.slice(0,7):end;if(first<addM(end,-35))first=addM(end,-35);
   const ms=[];for(let m=first;m<=end;m=addM(m,1))ms.push(m);

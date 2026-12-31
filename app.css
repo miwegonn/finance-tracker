@@ -67,7 +67,9 @@ nav a[aria-current]{color:var(--ink)}
 .mon button{width:44px;min-height:44px;padding:0 0 3px;background:none;font-size:28px;font-weight:400;color:var(--mute)}.mon button:hover{background:var(--raise);color:var(--ink)}
 .mon h1{font-size:20px;min-width:9em;text-align:center}.mon.sm{margin:0 0 4px -12px}.mon.sm strong{font-weight:600;min-width:9em;text-align:center}
 .hero{display:grid;gap:28px}
-#net,#cap{font-size:clamp(52px,15vw,92px);line-height:1;letter-spacing:-.03em;font-weight:600}
+/* the headline number shrinks to its column, however long it is (--n = characters) */
+.hero>div{container-type:inline-size;min-width:0}
+#net,#cap{white-space:nowrap;font-size:clamp(28px,calc(100cqi/(var(--n,8)*.56)),92px);line-height:1;letter-spacing:-.03em;font-weight:600}
 #net+p{margin-top:10px;font-size:17px}
 #capnote{font-size:20px;margin-bottom:10px}
 .stack{display:flex;gap:4px;height:22px;margin-top:22px;position:relative}
@@ -160,13 +162,13 @@ td button{background:none;padding:0;min-height:0;font-weight:450;font-size:15px;
   .two-up{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 56px;align-items:start}
 }
 @media(min-width:960px){
-  #app{display:grid;grid-template-columns:232px minmax(0,1fr)}
-  .bar{flex-direction:column;align-items:stretch;gap:6px;padding:26px 16px;position:sticky;top:0;height:100dvh}
+  #app{display:grid;grid-template-columns:calc(232px + env(safe-area-inset-left)) minmax(0,1fr)}
+  .bar{flex-direction:column;align-items:stretch;gap:6px;padding:calc(26px + env(safe-area-inset-top)) 16px calc(26px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));position:sticky;top:0;height:100dvh}
   .brand{margin:0 0 14px;padding:8px 14px;border-radius:var(--r2);font-size:21px}.brand:hover,nav a:hover{background:var(--panel)}.brand[aria-current]{background:var(--raise)}
   nav{display:grid;gap:4px}nav a{padding:10px 14px;min-height:48px}nav a[aria-current]{background:var(--raise)}nav .home{display:none}
   nav .add{order:-1}
   #sync{margin-top:auto;padding:8px 14px;text-align:left}
-  .work{padding:30px 48px 72px 32px;width:100%;max-width:1320px;margin:0}.page{gap:40px}.mon{margin-bottom:-28px}
+  .work{padding:calc(30px + env(safe-area-inset-top)) calc(48px + env(safe-area-inset-right)) calc(72px + env(safe-area-inset-bottom)) 32px;width:100%;max-width:1320px;margin:0}.page{gap:40px}.mon{margin-bottom:-28px}
   .hero{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:56px;align-items:end}.cols{height:210px}
   .panel{padding:28px}
   .split{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px;align-items:start}
